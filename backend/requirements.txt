@@ -1,6 +1,6 @@
 fastapi
 uvicorn
-sqlalchemy
+sqlalchemy<2.1
 pydantic
 pydantic-settings
 python-jose
