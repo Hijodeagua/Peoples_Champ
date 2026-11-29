@@ -14,7 +14,7 @@ load_dotenv()
 from .db.base import Base
 from .db.session import engine
 from .core.config import settings
-from .routes import admin, all_time, analysis, auth, daily_set, game, players, voting
+from .routes import admin, all_time, analysis, auth, daily_set, game, players, quest, voting
 
 logger = getLogger(__name__)
 
@@ -170,3 +170,4 @@ app.include_router(all_time.router, prefix="/all-time", tags=["all-time"])
 app.include_router(game.router)
 app.include_router(voting.router)
 app.include_router(admin.router)
+app.include_router(quest.router)
