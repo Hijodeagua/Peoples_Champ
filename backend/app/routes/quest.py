@@ -20,7 +20,12 @@ from ..db.session import Base, get_db
 
 router = APIRouter(prefix="/quest", tags=["quest"])
 
-ALLOWED_POLLS = {"dec-2026"}
+# A poll id is a month and a year, e.g. "dec-2026" or "jan-2027". Any month of
+# 2026 to 2029 is accepted, so a new poll only needs a change to the page.
+POLL_ID = re.compile(r"^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)-202[6-9]$")
+# Days are numbered from the poll's first day. A one-month poll uses the day of
+# the month; a longer one (up to two months) keeps counting past 31.
+MAX_DAY = 62
 MAX_RESPONSES_PER_POLL = 40
 
 
@@ -45,8 +50,8 @@ class SubmitRequest(BaseModel):
     name: str = Field(min_length=1, max_length=30)
     pc: str = Field(default="", max_length=30)
     note: str = Field(default="", max_length=80)
-    in_days: List[int] = Field(default_factory=list, max_length=31)
-    maybe_days: List[int] = Field(default_factory=list, max_length=31)
+    in_days: List[int] = Field(default_factory=list, max_length=MAX_DAY)
+    maybe_days: List[int] = Field(default_factory=list, max_length=MAX_DAY)
     dm_key: Optional[str] = Field(default=None, max_length=200)
 
 
@@ -62,7 +67,7 @@ def _is_dm(key: Optional[str]) -> bool:
 
 
 def _check_poll(poll: str) -> None:
-    if poll not in ALLOWED_POLLS:
+    if not POLL_ID.match(poll):
         raise HTTPException(status_code=404, detail="Unknown poll")
 
 
@@ -71,7 +76,7 @@ def _clean(text: str) -> str:
 
 
 def _days(values: List[int]) -> List[int]:
-    return sorted({d for d in values if 1 <= d <= 31})
+    return sorted({d for d in values if 1 <= d <= MAX_DAY})
 
 
 @router.post("/{poll}/submit", response_model=SubmitResponse)
