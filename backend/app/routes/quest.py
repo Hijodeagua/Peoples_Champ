@@ -66,6 +66,13 @@ def _is_dm(key: Optional[str]) -> bool:
     return bool(expected) and bool(key) and hmac.compare_digest(key.encode(), expected.encode())
 
 
+def _dm_slugs() -> set:
+    # Names that always count as the DM, whatever device they submit from, so the
+    # DM never takes one of the "first two" inspiration spots.
+    raw = os.getenv("QUEST_DM_NAMES", "tremayne,tw,trey")
+    return {re.sub(r"[^a-z0-9]+", "-", n.strip().lower()).strip("-") for n in raw.split(",") if n.strip()}
+
+
 def _check_poll(poll: str) -> None:
     if not POLL_ID.match(poll):
         raise HTTPException(status_code=404, detail="Unknown poll")
@@ -89,7 +96,7 @@ def submit(poll: str, body: SubmitRequest, db: Session = Depends(get_db)):
 
     in_days = _days(body.in_days)
     maybe_days = [d for d in _days(body.maybe_days) if d not in in_days]
-    dm = _is_dm(body.dm_key)
+    dm = _is_dm(body.dm_key) or slug in _dm_slugs()
     now = datetime.utcnow()
 
     row = (
